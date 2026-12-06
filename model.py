@@ -166,8 +166,54 @@ def parse_action(text):
         return {"type": "invalid"}
     return {"type": "answer", "value": inner[0]}
 
-# Step 3 - run_episode (not yet solved)
-# TODO: implement
+# Step 3 - run_episode
+def run_episode(policy, task, store, max_calls=4):
+    """Run one task: let the policy call tools until it answers, then grade the answer."""
+    question = task["question"]
+    transcript = "<q> " + question + " </q>"
+    calls = []
+
+    while True:
+        raw_output = policy(transcript)
+        action = parse_action(raw_output)
+
+        if action["type"] == "invalid":
+            return {
+                "status": "invalid",
+                "answer": None,
+                "correct": False,
+                "calls": calls,
+                "transcript": transcript,
+            }
+
+        if action["type"] == "answer":
+            value = action["value"]
+            transcript += " <answer> " + value + " </answer>"
+            expected = str(solve(question, store))
+            return {
+                "status": "answered",
+                "answer": value,
+                "correct": value == expected,
+                "calls": calls,
+                "transcript": transcript,
+            }
+
+        if len(calls) >= max_calls:
+            return {
+                "status": "budget",
+                "answer": None,
+                "correct": False,
+                "calls": calls,
+                "transcript": transcript,
+            }
+
+        name = action["name"]
+        args = action["args"]
+        result = run_tool(name, args, store)
+        calls.append((name, args, result))
+
+        call_parts = [name] + args
+        transcript += " <call> " + " ".join(call_parts) + " </call> <result> " + result + " </result>"
 
 # Step 4 - collect_trajectories (not yet solved)
 # TODO: implement
