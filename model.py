@@ -129,8 +129,42 @@ def run_tool(name, args, store):
         return str(store[key])
     return "error"
 
-# Step 2 - parse_action (not yet solved)
-# TODO: implement
+# Step 2 - parse_action
+def parse_action(text):
+    tokens = text.split()
+    if not tokens:
+        return {"type": "invalid"}
+
+    open_call = "<" + "call>"
+    close_call = "<" + "/call>"
+    open_ans = "<" + "answer>"
+    close_ans = "<" + "/answer>"
+
+    first = tokens[0]
+    if first == open_call:
+        close_tag = close_call
+    elif first == open_ans:
+        close_tag = close_ans
+    else:
+        return {"type": "invalid"}
+
+    if close_tag not in tokens[1:]:
+        return {"type": "invalid"}
+
+    end_idx = tokens.index(close_tag, 1)
+    inner = tokens[1:end_idx]
+
+    if any(tok.startswith("<") for tok in inner):
+        return {"type": "invalid"}
+
+    if first == open_call:
+        if not inner:
+            return {"type": "invalid"}
+        return {"type": "call", "name": inner[0], "args": inner[1:]}
+
+    if len(inner) != 1:
+        return {"type": "invalid"}
+    return {"type": "answer", "value": inner[0]}
 
 # Step 3 - run_episode (not yet solved)
 # TODO: implement
